@@ -5,26 +5,27 @@ import { ids } from './Day1_Input.ts';
 const idArray = ids.split('\n').map(Number);
 
 const idFrequency: Record<number, number> = {};
-const countFrequency: Record<number, number> = {};
-const topThreeIds: number[] = [];
+const countFrequency: Record<number, Set<number>> = {};
 
 for (const id of idArray) {
     let count = (idFrequency[id] || 0) + 1;
     idFrequency[id] = count;
-    countFrequency[count] = (countFrequency[count] || 0) + 1;
+    if (!countFrequency[count]) { countFrequency[count] = new Set(); }
+    countFrequency[count].add(id);
     if (count > 1) {
-        countFrequency[count - 1]--;
+        countFrequency[count - 1].delete(id);
     }
-    if (topThreeIds.length < 3) {
-        topThreeIds.push(id);
-    } else if (topThreeIds.includes(id)) {
-        topThreeIds.sort((a, b) => idFrequency[b] - idFrequency[a]);
-        continue;
-    } else if (count > idFrequency[topThreeIds[2]]) {
-        topThreeIds.push(id);
-        topThreeIds.sort((a, b) => idFrequency[b] - idFrequency[a]);
-        topThreeIds.pop();
-    }
+}
+
+// Sort the counts in descending order
+let sortedCounts = Object.keys(countFrequency).map(Number).sort((a, b) => b - a);
+
+const topThreeIds: number[] = [];
+
+for (let i=0; i < sortedCounts.length && topThreeIds.length < 3; i++) {
+    const count = sortedCounts[i];
+    const idsWithCount = Array.from(countFrequency[count]);
+    topThreeIds.push(...idsWithCount);
 }
 
 console.log('Top three most common IDs:', topThreeIds);
@@ -35,12 +36,10 @@ console.log('Product of the top three IDs:', multipliedIds);
 // Part 2: Identify the three least common IDs in the list and multiply them together
 const bottomThreeIds: Set<number> = new Set();
 
-console.log('countFrequency:', countFrequency);
-
-for (const id of idArray) {
-    if (idFrequency[id] <= 2) {
-        bottomThreeIds.add(id);
-    }
+for (let i=sortedCounts.length - 1; i >= 0 && bottomThreeIds.size < 3; i--) {
+    const count = sortedCounts[i];
+    const idsWithCount = Array.from(countFrequency[count]);
+    idsWithCount.forEach(id => bottomThreeIds.add(id));
 }
 
 console.log('Bottom three least common IDs:', Array.from(bottomThreeIds));
